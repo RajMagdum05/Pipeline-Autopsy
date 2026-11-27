@@ -8,6 +8,51 @@ permissions:
   contents: read
 
 jobs:
+  docker-compose:
+    name: Docker Compose build and integrated smoke test
+    runs-on: ubuntu-latest
+    env:
+      AUTOPSY_POSTGRES_PASSWORD: ci_autopsy_password_2026
+      INSURANCE_POSTGRES_PASSWORD: ci_insurance_password_2026
+      AUTOPSY_API_KEY: ci_local_only_autopsy_key_2026
+      GEMINI_API_KEY: ""
+      GOOGLE_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Validate root and standalone Compose files
+        run: |
+          docker compose --env-file .env.example config --quiet
+          docker compose --env-file pipeline-autopsy/.env.example -f pipeline-autopsy/docker-compose.yml config --quiet
+          docker compose --env-file insurance-pipeline/.env.example -f insurance-pipeline/docker-compose.yml config --quiet
+      - name: Build integrated application images
+        run: docker compose --env-file .env.example build
+      - name: Start integrated stack
+        run: docker compose --env-file .env.example up -d
+      - name: Check app health, UI routes, and manifest registration
+        shell: bash
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/health >/dev/null \
+              && curl --fail --silent http://localhost:8000/openapi.json >/dev/null \
+              && curl --fail --silent http://localhost:5173/ >/dev/null \
+              && curl --fail --silent http://localhost:8080/ui/ >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              docker compose --env-file .env.example ps
+              docker compose --env-file .env.example logs --no-color
+              exit 1
+            fi
+            sleep 5
+          done
+          pipelines=$(curl --fail --silent -H "X-Autopsy-Api-Key: $AUTOPSY_API_KEY" http://localhost:8080/v1/pipelines)
+          echo "$pipelines" | grep -q 'insurance-claims'
+          echo "$pipelines" | grep -q 'toy-summarizer'
+      - name: Stop stack and remove CI volumes
+        if: always()
+        run: docker compose --env-file .env.example down --volumes --remove-orphans
+
   insurance-backend:
     name: Insurance backend
     runs-on: ubuntu-latest

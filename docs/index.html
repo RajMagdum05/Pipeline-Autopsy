@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentation and architecture overview for Pipeline Autopsy.">
+  <title>Pipeline Autopsy — Project Documentation</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #20241f; background: #f7f6f1; }
+    body { max-width: 920px; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.6; }
+    h1, h2 { line-height: 1.2; }
+    h1 { font-size: clamp(2.3rem, 7vw, 4rem); margin-bottom: .5rem; }
+    .lede { color: #526057; font-size: 1.2rem; max-width: 46rem; }
+    .card { background: #fffefa; border: 1px solid #deded6; border-radius: 14px; padding: 1.25rem; margin: 1.25rem 0; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: #315c48; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="https://github.com/RajMagdum05/Pipeline-Autopsy">GitHub repository</a></p>
+    <h1>Pipeline Autopsy</h1>
+    <p class="lede">A research and demonstration project for diagnosing multi-stage AI pipelines from OpenTelemetry traces and evidence.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">Architecture</h2>
+      <img src="assets/pipeline-autopsy-architecture.svg" alt="Architecture diagram showing the Insurance Pipeline exporting telemetry to Pipeline Autopsy for deterministic diagnosis.">
+    </section>
+    <section class="card">
+      <h2>Read the project materials</h2>
+      <ul>
+        <li><a href="https://github.com/RajMagdum05/Pipeline-Autopsy/blob/main/README.md">Project overview and local setup</a></li>
+        <li><a href="https://github.com/RajMagdum05/Pipeline-Autopsy/blob/main/shared-docs/TRACE_CONTRACT.md">Trace contract</a></li>
+        <li><a href="https://github.com/RajMagdum05/Pipeline-Autopsy/blob/main/shared-docs/MANIFEST_SPEC.md">Pipeline manifest specification</a></li>
+        <li><a href="https://github.com/RajMagdum05/Pipeline-Autopsy/blob/main/planning/FINAL_BUILD_AND_DEPLOYMENT_RUNBOOK.md">Build and deployment runbook</a></li>
+      </ul>
+    </section>
+    <footer><small>Static project documentation. This site does not accept claims, files, credentials, or payments.</small></footer>
+  </main>
+</body>
+</html>

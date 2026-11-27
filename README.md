@@ -59,7 +59,7 @@ The L2 evaluation runner is in place, but the current toy `expected.yaml` files 
 
 ## Roadmap
 
-The codebase contains the trace diagnosis, feedback, playbook, and guarded explanation components tracked across M3/M4 and MVP+1. The [roadmap](planning/08_roadmap/70_task_list.md) records remaining integration and acceptance gates, including the combined root Compose demo. The M5 Policy RAG extension is **not implemented or approved yet**. Its planning-only RAG-00 proposal is a required design and owner-approval gate before any RAG implementation. Policy knowledge belongs to the Insurance Pipeline; Autopsy’s playbooks remain a separate diagnostic feature.
+The codebase contains the trace diagnosis, feedback, playbook, and guarded explanation components tracked across M3/M4 and MVP+1. A root Compose definition now wires the two applications together for local evaluation, while separate Compose files remain available for each app. The integrated stack still needs Docker-enabled end-to-end verification. The M5 Policy RAG extension is **not implemented or approved yet** and is deferred from this release. Policy knowledge belongs to the Insurance Pipeline; Autopsy’s playbooks remain a separate diagnostic feature.
 
 For architecture decisions and implementation status, start with:
 
@@ -72,7 +72,18 @@ For architecture decisions and implementation status, start with:
 
 ## Run locally
 
-Each application can run independently. The Insurance Pipeline emits telemetry; Pipeline Autopsy receives and diagnoses it.
+Each application can run independently, or use the root Compose stack to demonstrate their integration. The Insurance Pipeline emits telemetry; Pipeline Autopsy receives and diagnoses it.
+
+### Integrated local demo
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace the local-only password and API key placeholders.
+docker compose config
+docker compose up --build
+```
+
+The Insurance UI is at [http://localhost:5173](http://localhost:5173), its API docs at [http://localhost:8000/docs](http://localhost:8000/docs), and the Autopsy investigation UI at [http://localhost:8080/ui/](http://localhost:8080/ui/). The applications use separate databases and exchange telemetry through the SDK and OTLP contract. See the [Insurance–Autopsy integration guide](shared-docs/INSURANCE_AUTOPSY_INTEGRATION.md). Docker is required; this integrated stack has not yet been verified in the current workspace.
 
 ### Pipeline Autopsy
 
@@ -92,7 +103,9 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-See [`insurance-pipeline/README.md`](insurance-pipeline/README.md) for intake, configuration, and local frontend details. A combined root Compose stack is a roadmap item; start the projects independently unless using a dedicated demo setup.
+See [`insurance-pipeline/README.md`](insurance-pipeline/README.md) for intake, configuration, and local frontend details. To run only one application, continue using its component Compose file above.
+
+The GitHub Pages workflow publishes read-only project documentation from `docs/`; it does not publish either application UI. The claim intake and investigation apps need an application host with authentication and durable file storage.
 
 ### Tests and evaluation
 

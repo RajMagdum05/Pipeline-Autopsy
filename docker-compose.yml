@@ -1,0 +1,143 @@
+name: pipeline-autopsy-demo
+
+services:
+  autopsy-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${AUTOPSY_POSTGRES_DB:-autopsy_db}
+      POSTGRES_USER: ${AUTOPSY_POSTGRES_USER:-autopsy_admin}
+      POSTGRES_PASSWORD: ${AUTOPSY_POSTGRES_PASSWORD:?Set AUTOPSY_POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - autopsy_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  insurance-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${INSURANCE_POSTGRES_DB:-insurance_pipeline}
+      POSTGRES_USER: ${INSURANCE_POSTGRES_USER:-insurance}
+      POSTGRES_PASSWORD: ${INSURANCE_POSTGRES_PASSWORD:?Set INSURANCE_POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - insurance_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  pipeline-autopsy:
+    build:
+      context: ./pipeline-autopsy
+      dockerfile: Dockerfile
+    environment:
+      AUTOPSY_DATABASE_URL: postgresql+psycopg://${AUTOPSY_POSTGRES_USER:-autopsy_admin}:${AUTOPSY_POSTGRES_PASSWORD}@autopsy-db:5432/${AUTOPSY_POSTGRES_DB:-autopsy_db}
+      AUTOPSY_BLOB_DIR: /app/storage/artifacts
+      AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:?Set AUTOPSY_API_KEY in the root .env file}
+      AUTOPSY_REQUIRE_API_KEY: "true"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AUTOPSY_LLM_MODEL: ${AUTOPSY_LLM_MODEL:-}
+    ports:
+      - "${AUTOPSY_PORT:-8080}:8080"
+    volumes:
+      - autopsy_artifacts:/app/storage/artifacts
+    depends_on:
+      autopsy-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  manifest-register:
+    build:
+      context: ./pipeline-autopsy
+      dockerfile: Dockerfile
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until curl -fsS http://pipeline-autopsy:8080/health >/dev/null; do sleep 2; done
+        curl -fsS -X PUT -H "X-Autopsy-Api-Key: $$AUTOPSY_API_KEY" -H "Content-Type: application/yaml" --data-binary @/manifests/insurance-claims.yaml http://pipeline-autopsy:8080/v1/pipelines/insurance-claims/versions/2.0.0
+        curl -fsS -X PUT -H "X-Autopsy-Api-Key: $$AUTOPSY_API_KEY" -H "Content-Type: application/yaml" --data-binary @/manifests/toy-summarizer.yaml http://pipeline-autopsy:8080/v1/pipelines/toy-summarizer/versions/0.1.0
+    environment:
+      AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:?Set AUTOPSY_API_KEY in the root .env file}
+    volumes:
+      - ./shared-docs/manifests:/manifests:ro
+    depends_on:
+      pipeline-autopsy:
+        condition: service_healthy
+    restart: "no"
+
+  insurance-api:
+    build:
+      context: .
+      dockerfile: insurance-pipeline/backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${INSURANCE_POSTGRES_USER:-insurance}:${INSURANCE_POSTGRES_PASSWORD}@insurance-db:5432/${INSURANCE_POSTGRES_DB:-insurance_pipeline}
+      PIPELINE_ROOT: /app/insurance-pipeline
+      AUTOPSY_ENDPOINT: http://pipeline-autopsy:8080
+      AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:?Set AUTOPSY_API_KEY in the root .env file}
+      AUTOPSY_EVIDENCE_LEVEL: ${AUTOPSY_EVIDENCE_LEVEL:-E1}
+      AUTOPSY_EVIDENCE_KINDS: ${AUTOPSY_EVIDENCE_KINDS:-page_text,document_facts,decision,claim_result}
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      FAULT_INJECTION_ENABLED: ${FAULT_INJECTION_ENABLED:-false}
+      AUTOPSY_FAKE_GEMINI: ${AUTOPSY_FAKE_GEMINI:-false}
+      AUTOPSY_FAKE_GEMINI_RESULTS: /app/insurance-pipeline/demo_documents/gemini_demo_results.json
+    ports:
+      - "${INSURANCE_API_PORT:-8000}:8000"
+    volumes:
+      - insurance_uploads:/app/insurance-pipeline/storage
+    depends_on:
+      insurance-db:
+        condition: service_healthy
+      pipeline-autopsy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  insurance-ui:
+    build:
+      context: ./insurance-pipeline/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "${INSURANCE_UI_PORT:-5173}:80"
+    environment:
+      INSURANCE_API_URL: ${INSURANCE_API_URL:-http://insurance-api:8000}
+    depends_on:
+      insurance-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: ["jaeger"]
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    restart: unless-stopped
+
+volumes:
+  autopsy_postgres_data:
+  insurance_postgres_data:
+  autopsy_artifacts:
+  insurance_uploads:

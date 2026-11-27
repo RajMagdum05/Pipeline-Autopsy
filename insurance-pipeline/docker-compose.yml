@@ -22,6 +22,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://insurance:insurance_dev@postgres:5432/insurance_pipeline
       PIPELINE_ROOT: /app/insurance-pipeline
+      AUTOPSY_ENDPOINT: ${AUTOPSY_ENDPOINT:-}
+      AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:-}
+      AUTOPSY_EVIDENCE_LEVEL: ${AUTOPSY_EVIDENCE_LEVEL:-E1}
+      AUTOPSY_EVIDENCE_KINDS: ${AUTOPSY_EVIDENCE_KINDS:-page_text,document_facts,decision,claim_result}
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
@@ -39,10 +44,10 @@ services:
   frontend:
     build:
       context: ./frontend
-    environment:
-      VITE_API_PROXY_TARGET: http://api:8000
     ports:
-      - "5173:5173"
+      - "5173:80"
+    environment:
+      INSURANCE_API_URL: ${INSURANCE_API_URL:-http://api:8000}
     depends_on:
       - api
 

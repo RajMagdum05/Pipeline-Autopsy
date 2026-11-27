@@ -5,10 +5,16 @@
 **/.ruff_cache/
 **/node_modules/
 **/dist/
-ui/.npm-cache/
+**/build/
+**/.npm-cache/
+.git/
 .env
+.env.*
+!.env.example
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3
 storage/
 ui-playwright-blobs/
