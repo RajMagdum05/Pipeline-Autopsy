@@ -55,12 +55,16 @@ def init_db(database_engine=engine) -> None:
         migration_dir = PROJECT_ROOT / "database" / "migrations"
         for migration_path in sorted(migration_dir.glob("*.sql")):
             migration_sql = migration_path.read_text(encoding="utf-8")
+            # Strip full-line SQL comments before splitting on semicolons. If a
+            # comment precedes the first statement, splitting first leaves the
+            # comment text in a fragment and PostgreSQL tries to execute it.
+            migration_sql = "\n".join(
+                line for line in migration_sql.splitlines()
+                if not line.lstrip().startswith("--")
+            )
             with database_engine.begin() as connection:
                 for statement in migration_sql.split(";"):
-                    statement = "\n".join(
-                        line for line in statement.splitlines()
-                        if not line.lstrip().startswith("--")
-                    ).strip()
+                    statement = statement.strip()
                     if statement:
                         connection.exec_driver_sql(statement)
     elif database_engine.dialect.name == "sqlite":
