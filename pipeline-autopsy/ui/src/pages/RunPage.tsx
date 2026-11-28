@@ -86,6 +86,7 @@ export function RunPage() {
     return () => { active = false; window.clearInterval(poll) }
   }, [diagnosis, execution, executionId])
 
+
   useEffect(() => {
     if (!executionId || !isDiagnosis(diagnosis)) return
     const controller = new AbortController()
@@ -103,6 +104,7 @@ export function RunPage() {
     })
     return () => controller.abort()
   }, [diagnosis, executionId])
+
 
   const manifest = useMemo(() => pipelines.find((item) => item.pipeline === execution?.pipeline
     && item.version === execution?.version)?.manifest, [execution, pipelines])

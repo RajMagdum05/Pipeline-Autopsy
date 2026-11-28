@@ -1,7 +1,7 @@
 fastapi==0.141.1
 uvicorn==0.52.4
 sqlalchemy==2.0.52
-psycopg-binary==3.3.5
+psycopg[binary]==3.3.5
 python-dotenv==1.2.3
 google-genai==2.24.0
 opentelemetry-api==1.44.0

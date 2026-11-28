@@ -33,6 +33,22 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  insurance-policy-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POLICY_POSTGRES_DB:-policy_knowledge}
+      POSTGRES_USER: ${POLICY_POSTGRES_USER:-policy}
+      POSTGRES_PASSWORD: ${POLICY_POSTGRES_PASSWORD:?Set POLICY_POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - insurance_policy_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
   pipeline-autopsy:
     build:
       context: ./pipeline-autopsy
@@ -84,6 +100,7 @@ services:
       dockerfile: insurance-pipeline/backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://${INSURANCE_POSTGRES_USER:-insurance}:${INSURANCE_POSTGRES_PASSWORD}@insurance-db:5432/${INSURANCE_POSTGRES_DB:-insurance_pipeline}
+      POLICY_DATABASE_URL: postgresql+psycopg://${POLICY_POSTGRES_USER:-policy}:${POLICY_POSTGRES_PASSWORD}@insurance-policy-db:5432/${POLICY_POSTGRES_DB:-policy_knowledge}
       PIPELINE_ROOT: /app/insurance-pipeline
       AUTOPSY_ENDPOINT: http://pipeline-autopsy:8080
       AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:?Set AUTOPSY_API_KEY in the root .env file}
@@ -102,6 +119,8 @@ services:
       - insurance_uploads:/app/insurance-pipeline/storage
     depends_on:
       insurance-db:
+        condition: service_healthy
+      insurance-policy-db:
         condition: service_healthy
       pipeline-autopsy:
         condition: service_started
@@ -139,5 +158,6 @@ services:
 volumes:
   autopsy_postgres_data:
   insurance_postgres_data:
+  insurance_policy_postgres_data:
   autopsy_artifacts:
   insurance_uploads:
