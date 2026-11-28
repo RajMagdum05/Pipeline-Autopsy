@@ -14,6 +14,7 @@ jobs:
     env:
       AUTOPSY_POSTGRES_PASSWORD: ci_autopsy_password_2026
       INSURANCE_POSTGRES_PASSWORD: ci_insurance_password_2026
+      POLICY_POSTGRES_PASSWORD: ci_policy_password_2026
       AUTOPSY_API_KEY: ci_local_only_autopsy_key_2026
       GEMINI_API_KEY: ""
       GOOGLE_API_KEY: ""
