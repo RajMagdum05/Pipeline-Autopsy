@@ -46,7 +46,6 @@ test('serves the run list and diagnosed lineage from the bundled UI', async ({ p
   await expect(page.locator('[data-role="origin"][data-stage="fetch"]')).toBeVisible({ timeout: 30_000 })
 
   await expect(page.getByText('schema.minLength', { exact: true }).first()).toBeVisible()
-=======
   await expect(page.getByRole('button', { name: /schema\.minLength fail/ }).first()).toBeVisible()
 
 })
