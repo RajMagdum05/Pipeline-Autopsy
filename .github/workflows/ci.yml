@@ -28,7 +28,13 @@ jobs:
       - name: Build integrated application images
         run: docker compose --env-file .env.example build
       - name: Start integrated stack
-        run: docker compose --env-file .env.example up -d
+        shell: bash
+        run: |
+          if ! docker compose --env-file .env.example up -d; then
+            docker compose --env-file .env.example ps --all
+            docker compose --env-file .env.example logs --no-color --tail=200
+            exit 1
+          fi
       - name: Check app health, UI routes, and manifest registration
         shell: bash
         run: |
@@ -91,7 +97,8 @@ jobs:
             pipeline-autopsy/requirements.txt
             autopsy-sdk/pyproject.toml
       - name: Install both app runtimes and SDK
-        run: python -m pip install -r pipeline-autopsy/requirements.txt -r insurance-pipeline/backend/requirements.txt
+        working-directory: insurance-pipeline/backend
+        run: python -m pip install -r ../../pipeline-autopsy/requirements.txt -r requirements.txt
       - name: Run real HTTP integration test
         run: python -m pytest -p no:cacheprovider -q integration_tests/test_insurance_autopsy_http.py
 
@@ -139,7 +146,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: pipeline-autopsy/ui/package-lock.json
       - name: Install backend dependencies
