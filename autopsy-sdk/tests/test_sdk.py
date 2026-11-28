@@ -49,6 +49,18 @@ def test_normal_stage_has_complete_contract_attributes_and_exit_status():
     assert span.attributes["pipeline.artifact.output_ids"] == ()
 
 
+def test_run_can_override_pipeline_identity_without_mutating_process_default():
+    autopsy.set_pipeline("insurance-claims", "2.0.0")
+    with InMemoryCapture() as capture:
+        with autopsy.run(run_id="policy-rag-run", pipeline_name="insurance-policy-rag-search",
+                         pipeline_version="1.0.0"):
+            with autopsy.stage("policy_retrieval"):
+                pass
+    assert {span.attributes["pipeline.name"] for span in capture.spans} == {"insurance-policy-rag-search"}
+    assert {span.attributes["pipeline.version"] for span in capture.spans} == {"1.0.0"}
+    assert sdk_api._current_pipeline() == ("insurance-claims", "2.0.0")
+
+
 def test_stage_exception_is_classified_sanitized_and_reraised_unchanged():
     autopsy.set_pipeline("toy-summarizer", "0.1.0")
     error = ValueError("invalid for alice@example.com phone +1 (415) 555-1234 id 123456789012")

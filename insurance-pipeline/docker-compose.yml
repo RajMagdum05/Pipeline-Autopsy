@@ -21,7 +21,19 @@ services:
       dockerfile: insurance-pipeline/backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://insurance:insurance_dev@postgres:5432/insurance_pipeline
+      POLICY_DATABASE_URL: postgresql+psycopg://policy:${POLICY_DB_PASSWORD:-policy_dev}@policy-postgres:5432/policy_knowledge
+      POLICY_RAG_API_KEY: ${POLICY_RAG_API_KEY:-}
+      POLICY_RAG_ADMIN_API_KEY: ${POLICY_RAG_ADMIN_API_KEY:-}
+      POLICY_EMBEDDING_PROVIDER: ${POLICY_EMBEDDING_PROVIDER:-hash}
+      POLICY_EMBEDDING_MODEL: ${POLICY_EMBEDDING_MODEL:-gemini-embedding-001}
+      POLICY_RAG_LLM_ENABLED: ${POLICY_RAG_LLM_ENABLED:-false}
+      POLICY_RAG_MODEL: ${POLICY_RAG_MODEL:-gemini-2.5-flash}
       PIPELINE_ROOT: /app/insurance-pipeline
+      AUTOPSY_ENDPOINT: ${AUTOPSY_ENDPOINT:-}
+      AUTOPSY_API_KEY: ${AUTOPSY_API_KEY:-}
+      AUTOPSY_EVIDENCE_LEVEL: ${AUTOPSY_EVIDENCE_LEVEL:-E1}
+      AUTOPSY_EVIDENCE_KINDS: ${AUTOPSY_EVIDENCE_KINDS:-page_text,document_facts,decision,claim_result}
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
@@ -35,16 +47,35 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      policy-postgres:
+        condition: service_healthy
+
+  policy-postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: policy_knowledge
+      POSTGRES_USER: policy
+      POSTGRES_PASSWORD: ${POLICY_DB_PASSWORD:-policy_dev}
+    ports:
+      - "${POLICY_DB_PORT:-5433}:5432"
+    volumes:
+      - policy_knowledge_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policy -d policy_knowledge"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   frontend:
     build:
       context: ./frontend
-    environment:
-      VITE_API_PROXY_TARGET: http://api:8000
     ports:
-      - "5173:5173"
+      - "5173:80"
+    environment:
+      INSURANCE_API_URL: ${INSURANCE_API_URL:-http://api:8000}
     depends_on:
       - api
 
 volumes:
   postgres_data:
+  policy_knowledge_data:

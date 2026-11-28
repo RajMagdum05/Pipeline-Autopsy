@@ -46,7 +46,8 @@ def _assert_case(case_dir, diagnosis, expected):
 
 
 def main():
-    cases = sorted(path for path in GOLDEN.glob("toy_*") if path.is_dir())
+    cases = sorted(path for path in GOLDEN.iterdir() if path.is_dir()
+                   and (path.name.startswith("toy_") or path.name.startswith("insurance_")))
     if not cases:
         print(f"No recorded toy cases found under {GOLDEN}", file=sys.stderr)
         return 2

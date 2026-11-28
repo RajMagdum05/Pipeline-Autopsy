@@ -86,6 +86,7 @@ export function RunPage() {
     return () => { active = false; window.clearInterval(poll) }
   }, [diagnosis, execution, executionId])
 
+
   // Graph node roles (origin, tainted, ...) come from the diagnosis. If the page
   // loaded before diagnosis finished, refresh the graph once the diagnosis is ready.
   const diagnosisReady = isDiagnosis(diagnosis)
@@ -105,6 +106,25 @@ export function RunPage() {
     })
     return () => controller.abort()
   }, [diagnosisReady, executionId])
+
+  useEffect(() => {
+    if (!executionId || !isDiagnosis(diagnosis)) return
+    const controller = new AbortController()
+    void Promise.all([
+      getExecution(executionId, controller.signal),
+      getExecutionGraph(executionId, controller.signal),
+    ]).then(([currentExecution, currentGraph]) => {
+      setExecution(currentExecution)
+      setGraph(currentGraph)
+      const origin = currentGraph.nodes.find((node) => node.role === 'origin')
+      if (origin) setSelectedStage(origin.id)
+    }).catch((requestError) => {
+      if (requestError instanceof DOMException && requestError.name === 'AbortError') return
+      setError(requestError instanceof Error ? requestError.message : 'Could not refresh the lineage graph')
+    })
+    return () => controller.abort()
+  }, [diagnosis, executionId])
+
 
   const manifest = useMemo(() => pipelines.find((item) => item.pipeline === execution?.pipeline
     && item.version === execution?.version)?.manifest, [execution, pipelines])

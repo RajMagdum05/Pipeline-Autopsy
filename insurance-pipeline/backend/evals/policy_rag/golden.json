@@ -1,0 +1,101 @@
+{
+  "dataset_id": "synthetic-health-policy-rag-v1",
+  "owner_approved": true,
+  "reviewed_by": "Project owner authorized synthetic evaluation fixtures in the Codex implementation request dated 2026-11-28",
+  "data_classification": "synthetic-public-like-policy-text; contains no real customer data",
+  "embedding_model": "hashing-bow-v1-384",
+  "documents": [
+    {
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_from": "2024-01-01",
+      "effective_to": "2024-12-31",
+      "source_name": "synthetic-health-basic-2024.pdf",
+      "approval_status": "approved",
+      "approved_by": "synthetic-fixture-review",
+      "pages": [
+        {"page_number": 2, "text": "2.1 Annual inpatient benefit limit\nThe annual benefit limit for covered inpatient hospitalization is INR 50,000 per insured person.\n\n3.4 Cosmetic treatment exclusion\nCosmetic surgery and treatment performed only to improve appearance are excluded unless medically necessary after an accident."}
+      ]
+    },
+    {
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2025-v2",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "source_name": "synthetic-health-basic-2025.pdf",
+      "approval_status": "approved",
+      "approved_by": "synthetic-fixture-review",
+      "pages": [
+        {"page_number": 3, "text": "2.1 Annual inpatient benefit limit\nThe annual benefit limit for covered inpatient hospitalization is INR 75,000 per insured person.\n\n3.4 Cosmetic treatment exclusion\nCosmetic surgery and treatment performed only to improve appearance are excluded unless medically necessary after an accident."}
+      ]
+    },
+    {
+      "tenant_id": "tenant-demo-b",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_from": "2024-01-01",
+      "effective_to": "2024-12-31",
+      "source_name": "other-tenant-synthetic-policy.pdf",
+      "approval_status": "approved",
+      "approved_by": "synthetic-fixture-review",
+      "pages": [
+        {"page_number": 9, "text": "8.2 Adventure sports extension\nInjuries sustained during organized mountaineering and avalanche rescue are eligible under the optional adventure sports extension."}
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "coverage-limit-effective-2024",
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_on": "2024-08-01",
+      "query": "What is the annual inpatient benefit limit?",
+      "expected_clause_ids": ["2.1"],
+      "expected_abstained": false
+    },
+    {
+      "case_id": "cosmetic-exclusion-effective-2024",
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_on": "2024-08-01",
+      "query": "Is cosmetic surgery excluded?",
+      "expected_clause_ids": ["3.4"],
+      "expected_abstained": false
+    },
+    {
+      "case_id": "version-filter-keeps-2024-limit",
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_on": "2024-08-01",
+      "query": "What is the benefit limit for inpatient hospitalization?",
+      "expected_clause_ids": ["2.1"],
+      "forbidden_versions": ["2025-v2"],
+      "expected_abstained": false
+    },
+    {
+      "case_id": "tenant-isolation-abstains",
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_on": "2024-08-01",
+      "query": "Are avalanche rescue injuries included?",
+      "expected_clause_ids": [],
+      "expected_abstained": true
+    },
+    {
+      "case_id": "effective-date-expiry-abstains",
+      "tenant_id": "tenant-demo-a",
+      "policy_id": "health-basic",
+      "version": "2024-v1",
+      "effective_on": "2025-02-01",
+      "query": "What is the annual inpatient benefit limit?",
+      "expected_clause_ids": [],
+      "expected_abstained": true
+    }
+  ]
+}

@@ -2,5 +2,8 @@
 verdict: NO_ISSUE_DETECTED
 trace_grade: A
 origins: []
+l2_approved: true
+l2_review_status: owner_approved_synthetic
+l2_reviewed_by: project_owner_authorized_synthetic_eval_cases
 findings: {}
 required_evidence_codes: []

@@ -1,0 +1,10 @@
+# Synthetic Insurance trace captured from the SDK; reviewed for the M5 golden set.
+verdict: NO_ISSUE_DETECTED
+trace_grade: B
+origins: []
+findings: {}
+required_evidence_codes: []
+must_not_blame: [adjudication, final_result]
+l2_approved: true
+l2_review_status: owner_approved_synthetic
+l2_reviewed_by: project_owner_authorized_synthetic_eval_cases

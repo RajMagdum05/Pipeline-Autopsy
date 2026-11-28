@@ -7,6 +7,7 @@
 
 # Downloaded dependencies and generated build output.
 node_modules/
+**/.npm-cache/
 dist/
 build/
 *.tsbuildinfo
@@ -14,11 +15,16 @@ build/
 # Python environments, bytecode, and test caches.
 venv/
 .venv/
+.test-venv/
+.pip-cache/
+.playwright-browsers/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 **/.pytest-tmp*/
 **/pytest-tmp*/
+pipeline-autopsy/ui-playwright-blobs*/
+pipeline-autopsy/ui/test-results/
 
 # Local databases and runtime storage.
 *.db

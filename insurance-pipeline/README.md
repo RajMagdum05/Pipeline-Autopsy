@@ -81,3 +81,36 @@ npm run dev
 ```
 
 To run PostgreSQL, API, and the existing frontend together, start from this directory with `docker compose up --build`. The API is at `http://127.0.0.1:8000/docs`; the frontend is at `http://127.0.0.1:5173`.
+
+## M5 Policy RAG
+
+Policy knowledge is stored in its own database (`POLICY_DATABASE_URL`) and must
+not share the claims database or Autopsy database. Compose starts an independent
+PostgreSQL/pgvector service for it. Local non-container development can use the
+separate `database/policy_knowledge.db` SQLite file. PostgreSQL migrations are
+under `database/policy_migrations/`.
+
+Configure `POLICY_RAG_API_KEY` for search and the separate
+`POLICY_RAG_ADMIN_API_KEY` for upload/approval/revocation. PDF uploads are retained as
+source bytes and extracted page text in the policy store. They start as pending
+and are not embedded/searchable until an authorized caller uses the approval
+endpoint with an approver identity. Revocation is permanent for that version.
+
+- `POST /v1/policy-rag/policies/upload` — upload a PDF and its tenant, product
+  policy ID/version, effective dates, and approval state.
+- `PUT /v1/policy-rag/policies/{tenant}/{policy}/{version}/approval` — approve a
+  pending source, then build clause chunks and embeddings.
+- `POST /v1/policy-rag/search` — query only an exact tenant, policy, version,
+  and effective date; returns quoted citations and guarded advisory text.
+- `POST /v1/policy-rag/policies` — JSON page-text ingestion for trusted
+  integrations and synthetic fixtures.
+- `POST /v1/policy-rag/policies/{tenant}/{policy}/{version}/revoke` — revoke a
+  version so it cannot be retrieved.
+
+`POLICY_EMBEDDING_PROVIDER=hash` selects deterministic offline feature hashing
+for local runs and CI. Set it to `gemini` with a server-side Gemini API key for
+semantic embeddings. `POLICY_RAG_LLM_ENABLED` defaults to false; when enabled,
+the optional interpretation layer remains citation-checked and cannot set or
+alter the deterministic adjudication result. See
+`../shared-docs/POLICY_RAG_M5.md` and run `python evals/policy_rag/run.py` from
+`backend` for the owner-approved synthetic retrieval evaluation.

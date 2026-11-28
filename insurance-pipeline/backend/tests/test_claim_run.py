@@ -100,6 +100,7 @@ def setup(tmp_path, monkeypatch, *, run_status="PARTIAL", policy_accepted=True, 
 
     app.dependency_overrides[get_db] = override_db
     monkeypatch.setattr("app.main.init_db", lambda: None)
+    monkeypatch.setattr("app.main.init_policy_db", lambda: None)
 
     class ReusedProcessingService:
         def process_claim(self, db, requested_claim_id, config_version, **kwargs):

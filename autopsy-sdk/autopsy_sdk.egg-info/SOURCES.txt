@@ -2,6 +2,7 @@ README.md
 pyproject.toml
 autopsy_sdk/__init__.py
 autopsy_sdk/api.py
+autopsy_sdk/cli.py
 autopsy_sdk/configure.py
 autopsy_sdk/errors.py
 autopsy_sdk/propagate.py
@@ -11,6 +12,7 @@ autopsy_sdk/upload.py
 autopsy_sdk.egg-info/PKG-INFO
 autopsy_sdk.egg-info/SOURCES.txt
 autopsy_sdk.egg-info/dependency_links.txt
+autopsy_sdk.egg-info/entry_points.txt
 autopsy_sdk.egg-info/requires.txt
 autopsy_sdk.egg-info/top_level.txt
 tests/test_configure.py

@@ -54,6 +54,29 @@ describe('RunPage', () => {
     expect(container.querySelector('[data-role="origin"][data-stage="fetch"]')).not.toBeNull()
   })
 
+  it('refreshes graph roles when diagnosis finishes after the graph loads', async () => {
+    const healthyGraph = {
+      nodes: [
+        { id: 'fetch', stage: 'fetch', item_id: null, item_role: null, role: 'healthy', status: 'success', attempts: 1 },
+      ], edges: [],
+    }
+    const diagnosedGraph = {
+      nodes: [
+        { id: 'fetch', stage: 'fetch', item_id: null, item_role: null, role: 'origin', status: 'success', attempts: 1 },
+      ], edges: [],
+    }
+    vi.mocked(getExecutionGraph).mockReset()
+      .mockResolvedValueOnce(healthyGraph)
+      .mockResolvedValueOnce(diagnosedGraph)
+
+    const { container } = render(<MemoryRouter initialEntries={['/runs/toy_short_body']}>
+      <Routes><Route path="/runs/:executionId" element={<RunPage />} /></Routes>
+    </MemoryRouter>)
+
+    await waitFor(() => expect(container.querySelector('[data-role="origin"][data-stage="fetch"]')).not.toBeNull())
+    expect(getExecutionGraph).toHaveBeenCalledTimes(2)
+  })
+
   it('submits confirmation and an optional comment for an origin finding', async () => {
     vi.mocked(submitFindingFeedback).mockResolvedValue()
     render(<MemoryRouter initialEntries={['/runs/toy_short_body']}>

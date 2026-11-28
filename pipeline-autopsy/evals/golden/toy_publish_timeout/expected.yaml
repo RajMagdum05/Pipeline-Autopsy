@@ -1,4 +1,4 @@
-# Draft expectations for the A2.7 review before commit.
+# Synthetic expected diagnosis reviewed and owner-approved for L2 by explicit project-owner request.
 verdict: ROOT_CAUSE_IDENTIFIED
 trace_grade: A
 origins: [publish]
@@ -9,3 +9,6 @@ findings:
     confidence: supported
 must_not_blame: [fetch, summarize]
 required_evidence_codes: [stage_failed]
+l2_approved: true
+l2_review_status: owner_approved_synthetic
+l2_reviewed_by: project_owner_authorized_synthetic_eval_cases

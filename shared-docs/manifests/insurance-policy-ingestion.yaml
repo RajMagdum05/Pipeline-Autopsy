@@ -1,0 +1,13 @@
+manifest: pipeline-manifest/1
+pipeline: insurance-policy-ingestion
+version: 1.0.0
+evidence:
+  level: E1
+  kinds_allowed: []
+  retention_days: 7
+external_inputs: [approved_policy_document]
+stages:
+  - name: policy_ingestion
+    scope: run
+    consumes: [approved_policy_document]
+    produces: [policy_index_metadata]
