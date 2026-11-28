@@ -257,6 +257,14 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
             insurance_main.app.dependency_overrides.clear()
         except ImportError:
             pass
+        # Stop the SDK batch processor while Autopsy is still accepting spans;
+        # otherwise its periodic worker can log a harmless retry after teardown.
+        try:
+            import autopsy_sdk
+
+            autopsy_sdk.shutdown(timeout=10)
+        except ImportError:
+            pass
         server.should_exit = True
         server_thread.join(timeout=10)
         if server_thread.is_alive():
