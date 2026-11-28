@@ -75,6 +75,24 @@ jobs:
       - name: Run backend tests
         run: python -m pytest -q
 
+  insurance-autopsy-http-integration:
+    name: Insurance to Autopsy HTTP integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            insurance-pipeline/backend/requirements.txt
+            pipeline-autopsy/requirements.txt
+            autopsy-sdk/pyproject.toml
+      - name: Install both app runtimes and SDK
+        run: python -m pip install -r pipeline-autopsy/requirements.txt -r insurance-pipeline/backend/requirements.txt
+      - name: Run real HTTP integration test
+        run: python -m pytest -p no:cacheprovider -q integration_tests/test_insurance_autopsy_http.py
+
   autopsy:
     name: Autopsy backend and SDK
     runs-on: ubuntu-latest

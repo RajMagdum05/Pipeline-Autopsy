@@ -10,6 +10,9 @@ Requires-Dist: opentelemetry-sdk>=1.25; extra == "configure"
 Requires-Dist: opentelemetry-exporter-otlp-proto-http>=1.25; extra == "configure"
 Provides-Extra: upload
 Requires-Dist: httpx>=0.27; extra == "upload"
+Provides-Extra: cli
+Requires-Dist: httpx>=0.27; extra == "cli"
+Requires-Dist: PyYAML<7,>=6; extra == "cli"
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
 Requires-Dist: opentelemetry-sdk>=1.25; extra == "dev"

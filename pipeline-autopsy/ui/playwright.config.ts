@@ -3,6 +3,7 @@ import path from 'node:path'
 
 const backendDir = path.resolve(process.cwd(), '..')
 const runId = `${Date.now()}-${process.pid}`
+const port = Number(process.env.AUTOPSY_E2E_PORT || 8080)
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -10,14 +11,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:8080/ui/',
+    baseURL: `http://127.0.0.1:${port}/ui/`,
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
   },
   webServer: {
-    command: 'python -m uvicorn autopsy.main:app --host 127.0.0.1 --port 8080',
+    command: `python -m uvicorn autopsy.main:app --host 127.0.0.1 --port ${port}`,
     cwd: backendDir,
-    url: 'http://127.0.0.1:8080/health',
+    url: `http://127.0.0.1:${port}/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
