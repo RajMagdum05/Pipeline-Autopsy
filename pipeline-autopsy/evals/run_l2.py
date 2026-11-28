@@ -69,6 +69,8 @@ def _load_case(case_dir):
         return None, "expected.yaml has no reviewed verdict"
     if expected.get("l2_approved") is not True:
         return None, "expected.yaml lacks owner approval (l2_approved: true)"
+    if expected.get("l2_review_status") != "owner_approved_synthetic" or not expected.get("l2_reviewed_by"):
+        return None, "expected.yaml lacks explicit synthetic owner-review metadata"
     if not expected.get("findings") or not expected.get("required_evidence_codes"):
         return None, "case has no expected finding and evidence code"
 

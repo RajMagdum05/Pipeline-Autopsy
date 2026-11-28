@@ -1,0 +1,13 @@
+manifest: pipeline-manifest/1
+pipeline: insurance-policy-rag-search
+version: 1.0.0
+evidence:
+  level: E1
+  kinds_allowed: []
+  retention_days: 7
+external_inputs: [policy_query]
+stages:
+  - name: policy_retrieval
+    scope: run
+    consumes: [policy_query]
+    produces: [policy_citation_metadata]

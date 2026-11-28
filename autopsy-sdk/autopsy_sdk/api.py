@@ -226,10 +226,13 @@ class RunContext:
             _safe("set run attribute", self.raw_span.set_attribute, str(key), value)
 
 @contextmanager
-def run(entity_id=None, items=None, run_id=None, trigger="api", previous_run_id=None):
+def run(entity_id=None, items=None, run_id=None, trigger="api", previous_run_id=None,
+        pipeline_name=None, pipeline_version=None):
     if trigger not in {"api", "rerun", "cache_hit", "test"}:
         raise AutopsyUsageError(f"Invalid run trigger: {trigger!r}")
-    pipeline_name, pipeline_version = _current_pipeline()
+    configured_name, configured_version = _current_pipeline()
+    pipeline_name = str(pipeline_name or configured_name)
+    pipeline_version = str(pipeline_version or configured_version)
     run_id = str(run_id or uuid.uuid4())
     item_map = items or {}
     item_values = [f"{item}:{role}" for item, role in item_map.items()] if isinstance(item_map, dict) else []

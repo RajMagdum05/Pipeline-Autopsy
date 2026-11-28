@@ -1,0 +1,14 @@
+# Synthetic Insurance trace captured from the SDK; owner-approved L2 case.
+verdict: ROOT_CAUSE_IDENTIFIED
+trace_grade: B
+origins: [final_result]
+findings:
+  final_result:
+    role: origin
+    classification: OUTPUT_CONTRACT_VIOLATION
+    confidence: possible
+required_evidence_codes: [final.matches_decision]
+must_not_blame: [adjudication]
+l2_approved: true
+l2_review_status: owner_approved_synthetic
+l2_reviewed_by: project_owner_authorized_synthetic_eval_cases

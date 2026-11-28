@@ -43,6 +43,10 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
     """Use separate app databases and real OTLP/HTTP between the two applications."""
     sys.path[:0] = [str(AUTOPSY_BACKEND), str(INSURANCE_BACKEND), str(INSURANCE_TESTS)]
     autopsy_db = tmp_path / "autopsy.db"
+    # The two services must be isolated even when a developer's local .env
+    # points at PostgreSQL. Keep both databases disposable for this test.
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'insurance-claims.db').as_posix()}")
+    monkeypatch.setenv("POLICY_DATABASE_URL", f"sqlite:///{(tmp_path / 'insurance-policy.db').as_posix()}")
     monkeypatch.setenv("AUTOPSY_DATABASE_URL", f"sqlite:///{autopsy_db.as_posix()}")
     monkeypatch.setenv("AUTOPSY_BLOB_DIR", str(tmp_path / "autopsy-blobs"))
     monkeypatch.setenv("AUTOPSY_API_KEY", API_KEY)
@@ -91,6 +95,16 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
                 json=manifest, headers=headers,
             )
             assert registered.status_code == 200, registered.text
+            for manifest_name, pipeline_name in (
+                ("insurance-policy-ingestion.yaml", "insurance-policy-ingestion"),
+                ("insurance-policy-rag-search.yaml", "insurance-policy-rag-search"),
+            ):
+                policy_manifest = yaml.safe_load((ROOT / "shared-docs" / "manifests" / manifest_name).read_text(encoding="utf-8"))
+                response = autopsy_client.put(
+                    f"{autopsy_url}/v1/pipelines/{pipeline_name}/versions/1.0.0",
+                    json=policy_manifest, headers=headers,
+                )
+                assert response.status_code == 200, response.text
 
             claim_run_tests = importlib.import_module("test_claim_run")
             client, _, engine, claim_id = claim_run_tests.setup(
@@ -105,6 +119,47 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
                 import autopsy_sdk
 
                 assert autopsy_sdk.flush(timeout=10)
+
+                # Exercise the isolated Insurance-owned policy store and the
+                # actual policy API while Autopsy OTLP is configured.
+                from sqlalchemy import create_engine
+                from sqlalchemy.orm import sessionmaker
+                from app.policy_rag.database import PolicyBase, get_policy_db
+
+                policy_engine = create_engine(f"sqlite:///{(tmp_path / 'rag-policy.db').as_posix()}")
+                PolicyBase.metadata.create_all(policy_engine)
+                policy_factory = sessionmaker(bind=policy_engine, autoflush=False, expire_on_commit=False)
+                def policy_db_override():
+                    with policy_factory() as session:
+                        yield session
+                client.app.dependency_overrides[get_policy_db] = policy_db_override
+                monkeypatch.setenv("POLICY_RAG_API_KEY", "integration-policy-read-key")
+                monkeypatch.setenv("POLICY_RAG_ADMIN_API_KEY", "integration-policy-admin-key")
+                monkeypatch.setenv("POLICY_RAG_LLM_ENABLED", "false")
+                policy_headers = {"X-Policy-Api-Key": "integration-policy-read-key"}
+                policy_admin_headers = {"X-Policy-Api-Key": "integration-policy-admin-key"}
+                policy_text = (
+                    "2.1 Annual inpatient benefit limit\n"
+                    "TELEMETRY_SENTINEL_POLICY_TEXT states the annual benefit limit is INR 50000 per insured person."
+                )
+                indexed = client.post("/v1/policy-rag/policies", headers=policy_admin_headers, json={
+                    "tenant_id": "tenant-demo", "policy_id": "health-demo", "version": "demo-v1",
+                    "source_name": "synthetic-rag.pdf", "effective_from": "2024-01-01",
+                    "approval_status": "approved", "approved_by": "integration-test-owner",
+                    "pages": [{"page_number": 1, "text": policy_text}],
+                })
+                assert indexed.status_code == 201, indexed.text
+                searched = client.post("/v1/policy-rag/search", headers=policy_headers, json={
+                    "tenant_id": "tenant-demo", "policy_id": "health-demo", "version": "demo-v1",
+                    "effective_on": "2024-08-01",
+                    "query": "What is the annual inpatient benefit limit?",
+                })
+                assert searched.status_code == 200, searched.text
+                assert searched.json()["citations"], searched.text
+                assert searched.json()["citations"][0]["clause_id"] == "2.1"
+                assert searched.json()["analysis"]["statements"][0]["citation_ids"]
+                assert autopsy_sdk.flush(timeout=10)
+                policy_engine.dispose()
 
             execution_id = business["run_id"]
             execution = None
@@ -140,7 +195,7 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
                     processed = process_due_jobs(
                         SessionLocal, now=now + timedelta(minutes=offset),
                     )
-                    assert processed == 1, "queued Autopsy diagnosis job was not processed"
+                    assert processed >= 1, "queued Autopsy diagnosis jobs were not processed"
                     with SessionLocal() as db:
                         execution_row = db.get(ExecutionRecord, execution_id)
                         job_row = db.get(DiagnosisJobRecord, execution_id)
@@ -167,6 +222,30 @@ def test_insurance_claim_exports_over_otlp_and_is_diagnosed_by_autopsy(tmp_path,
             exported = repr(spans)
             for sensitive_value in ("Asha Rao", "POL-101", "100.00", "150.00"):
                 assert sensitive_value not in exported
+            for pipeline_name, stage_name in (
+                ("insurance-policy-ingestion", "policy_ingestion"),
+                ("insurance-policy-rag-search", "policy_retrieval"),
+            ):
+                records = []
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    response = autopsy_client.get(
+                        f"{autopsy_url}/v1/executions", params={"pipeline": pipeline_name}, headers=headers,
+                    )
+                    assert response.status_code == 200, response.text
+                    records = response.json()["executions"]
+                    if records:
+                        break
+                    time.sleep(0.1)
+                assert records, f"No {pipeline_name} trace reached Autopsy"
+                rag_spans_response = autopsy_client.get(
+                    f"{autopsy_url}/v1/executions/{records[0]['id']}/spans", headers=headers,
+                )
+                assert rag_spans_response.status_code == 200, rag_spans_response.text
+                rag_spans = rag_spans_response.json()["spans"]
+                assert any(row["attrs"].get("pipeline.stage.name") == stage_name for row in rag_spans)
+                assert "TELEMETRY_SENTINEL_POLICY_TEXT" not in repr(rag_spans)
+                assert "annual benefit limit is INR 50000" not in repr(rag_spans)
     finally:
         if client is not None:
             client.close()
